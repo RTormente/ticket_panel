@@ -1,0 +1,22 @@
+{
+    "name": "Tiket Panel DevContainer",
+    "dockerComposeFile": [
+        "../docker-compose.yml",
+        "docker-compose.dev.yml"
+    ],
+    "service": "ticket-panel",
+    "workspaceFolder": "/app",
+    "containerEnv": {
+        "NODE_ENV": "development"
+    },
+    "customizations": {
+        "vscode": {
+            "settings": {
+                "explorer.compactFolders": false
+            },
+            "extensions": [
+                "esbenp.prettier-vscode"
+            ]
+        }
+    }
+}

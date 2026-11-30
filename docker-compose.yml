@@ -3,7 +3,7 @@ name: ticket-panel
 services:
     ticket-panel:
         image: rtormente/ticket-panel:latest
-        restart: always
+        restart: unless-stopped
         ports:
             - "80:3000"
         environment:
