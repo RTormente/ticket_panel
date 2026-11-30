@@ -124,13 +124,6 @@ function getLatestHistoryEntry(history = []) {
     return history[0];
 }
 
-function isRepeatAnnouncement(history) {
-    const latest = getLatestHistoryEntry(history);
-    if (!latest || latest.id === lastAnnouncedHistoryId) return false;
-    lastAnnouncedHistoryId = latest.id;
-    return true;
-}
-
 function applySettings(state) {
     beeper.setDuration(state.toneDuration);
     beeper.setSequence(state.toneSequence);
@@ -139,6 +132,10 @@ function applySettings(state) {
 }
 
 async function announceChange(type, ticket) {
+    ui.updateTickets(
+        type === "P" ? currentState.normalTicket : ticket,
+        type === "P" ? ticket : currentState.preferentialTicket,
+    );
     ui.flash(type);
     await beeper.play();
     if (speech.canSpeak()) {
@@ -160,16 +157,14 @@ async function loadState() {
             return;
         }
 
-        const changes = [];
-        if (nextState.normalTicket !== currentState.normalTicket) {
-            changes.push({ type: "N", ticket: nextState.normalTicket });
-        }
-        if (nextState.preferentialTicket !== currentState.preferentialTicket) {
-            changes.push({ type: "P", ticket: nextState.preferentialTicket });
-        }
-
-        const latestHistoryId = getLatestHistoryId(nextState.recentCalls);
-        const isNewHistory = latestHistoryId !== null && latestHistoryId !== lastAnnouncedHistoryId;
+        const lastAnnouncedIndex = nextState.recentCalls.findIndex(
+            (entry) => entry?.id === lastAnnouncedHistoryId,
+        );
+        const newHistoryEntries = (
+            lastAnnouncedIndex === -1
+                ? nextState.recentCalls
+                : nextState.recentCalls.slice(0, lastAnnouncedIndex)
+        ).slice().reverse();
 
         currentState = nextState;
         applySettings(nextState);
@@ -177,16 +172,15 @@ async function loadState() {
         ui.updateHistory(nextState.recentCalls);
         ui.updateTickets(nextState.normalTicket, nextState.preferentialTicket);
 
-        for (const change of changes) {
-            await announceChange(change.type, change.ticket);
-        }
+        try {
+            for (const entry of newHistoryEntries) {
+                if (entry?.id == null) continue;
 
-        if (isNewHistory) {
-            const latestHistory = getLatestHistoryEntry(nextState.recentCalls);
-            if (latestHistory) {
-                await announceChange(latestHistory.type, latestHistory.ticket);
+                await announceChange(entry.type, entry.ticket);
+                lastAnnouncedHistoryId = entry.id;
             }
-            lastAnnouncedHistoryId = latestHistoryId;
+        } finally {
+            ui.updateTickets(nextState.normalTicket, nextState.preferentialTicket);
         }
     } catch (error) {
         console.warn(error);
