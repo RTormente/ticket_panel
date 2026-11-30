@@ -10,25 +10,26 @@ jobs:
         steps:
             - name: Checkout
               uses: actions/checkout@v7.0.1
-            
+
             - name: Get version
               run: |
-                VERSION=$(jq -r '.dev' version.json)
-                echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-            
+                  CURRENT=$(jq -r '.version' package.json)
+                  IFS=. read -r MAJOR MINOR PATCH <<< "$CURRENT"
+                  echo "VERSION=$MAJOR.$MINOR.$((PATCH + 1))" >> "$GITHUB_ENV"
+
             - name: Log in to Docker Hub
               uses: docker/login-action@v4.6.0
               with:
-                username: ${{ secrets.DOCKER_HUB_USERNAME }}
-                password: ${{ secrets.DOCKER_HUB_PASSWORD }}
+                  username: ${{ secrets.DOCKER_HUB_USERNAME }}
+                  password: ${{ secrets.DOCKER_HUB_PASSWORD }}
 
-            - name: Build and push to Docker Hub    
+            - name: Build and push to Docker Hub
               uses: docker/build-push-action@v7.4.0
               with:
-                context: .
-                file: Dockerfile
-                push: true
-                build-args: NODE_ENV=development
-                tags: |
-                    ${{ secrets.DOCKER_HUB_USERNAME }}/ticket-panel:dev-${{ env.VERSION }}
-                    ${{ secrets.DOCKER_HUB_USERNAME }}/ticket-panel:dev-latest
+                  context: .
+                  file: Dockerfile
+                  push: true
+                  build-args: NODE_ENV=development
+                  tags: |
+                      ${{ secrets.DOCKER_HUB_USERNAME }}/ticket-panel:dev-${{ env.VERSION }}
+                      ${{ secrets.DOCKER_HUB_USERNAME }}/ticket-panel:dev-latest
