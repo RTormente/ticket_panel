@@ -8,6 +8,7 @@ export default class UI {
             historyTicketContainer: document.getElementById("historyTicketContainer"),
         };
         this._listeners = [];
+        this._flashTimeouts = new Map();
     }
 
     updateChannelName(channelName) {
@@ -85,8 +86,18 @@ export default class UI {
         const target = type === "P" ? this.el.ticketPreferential : this.el.ticketNormal;
         if (!target) return;
 
+        const previousTimeout = this._flashTimeouts.get(target);
+        if (previousTimeout !== undefined) clearTimeout(previousTimeout);
+
+        target.classList.remove("blink");
+        void target.offsetWidth;
         target.classList.add("blink");
-        setTimeout(() => target.classList.remove("blink"), 2000);
+
+        const timeout = setTimeout(() => {
+            target.classList.remove("blink");
+            this._flashTimeouts.delete(target);
+        }, 2000);
+        this._flashTimeouts.set(target, timeout);
     }
 
     populateChannels(channels, selectedNumber = 0) {
@@ -143,5 +154,7 @@ export default class UI {
     destroy() {
         this._listeners.forEach((unsubscribe) => unsubscribe());
         this._listeners = [];
+        this._flashTimeouts.forEach((timeout) => clearTimeout(timeout));
+        this._flashTimeouts.clear();
     }
 }
