@@ -1,6 +1,6 @@
 {
     "name": "ticket-panel-client-server",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "description": "Painel de senhas cliente-servidor com backend Node e persistência SQLite",
     "main": "backend/src/server.js",
     "scripts": {
